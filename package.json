@@ -1,0 +1,24 @@
+{
+  "name": "findit",
+  "version": "1.0.0",
+  "description": "FindIt campus lost-and-found PWA",
+  "directories": {
+    "lib": "lib"
+  },
+  "scripts": {
+    "start": "echo Deploy with Vercel - see README.md"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.119.2"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  }
+}
