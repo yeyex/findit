@@ -4,31 +4,45 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FindIt</title>
-  <meta name="description" content="Campus lost-and-found with smart matching.">
-  <meta name="theme-color" content="#0f766e">
+  <meta name="description" content="Campus lost and found with smart matching.">
+  <meta name="theme-color" content="#6e1423">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="preload" href="/fonts/libre-caslon-text-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <div id="offline-banner" class="banner hidden" role="status">You are offline. Showing saved items; new posts will be sent when you are back online.</div>
+  <div id="offline-banner" class="banner hidden" role="status">You are offline. Showing saved items. New posts will be sent when you are back online.</div>
 
   <!-- APP SHELL (Module 4): header, tabs and the empty space where each micro-frontend is loaded -->
-  <header class="top">
-    <h1>FindIt</h1>
-    <div class="account">
-      <span id="user-label" class="muted"></span>
-      <button id="auth-btn" class="btn small" type="button">Sign in with Google</button>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="brand">
+        <img class="brand-mark" src="/icons/logo.png" width="52" height="52" alt="FindIt logo">
+        <div class="brand-text">
+          <span class="wordmark">FindIt</span>
+          <span class="tagline">Campus lost and found</span>
+        </div>
+      </div>
+
+      <nav class="tabs" aria-label="Main">
+        <button class="tab active" data-module="browse" type="button">Browse</button>
+        <button class="tab" data-module="post" type="button">Post an item</button>
+      </nav>
+
+      <div class="account">
+        <span id="user-label" class="muted"></span>
+        <button id="auth-btn" class="btn small" type="button">Sign in with Google</button>
+      </div>
     </div>
   </header>
 
-  <nav class="tabs" aria-label="Main">
-    <button class="tab active" data-module="browse" type="button">Browse items</button>
-    <button class="tab" data-module="post" type="button">Post an item</button>
-  </nav>
-
   <main id="outlet" aria-live="polite"></main>
+
+  <footer class="site-footer">
+    FindIt is a student project. Posts are public. Contact details are shown only to signed-in students who agree to a privacy note.
+  </footer>
 
   <div id="toast" class="toast hidden" role="status"></div>
 

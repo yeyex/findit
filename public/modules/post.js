@@ -11,10 +11,11 @@ function el(tag, className, text) {
   return node;
 }
 
-function field(labelText, input) {
+function field(labelText, input, hintText) {
   const wrap = el('label', 'field');
   wrap.appendChild(el('span', '', labelText));
   wrap.appendChild(input);
+  if (hintText) wrap.appendChild(el('span', 'hint', hintText));
   return wrap;
 }
 
@@ -25,6 +26,25 @@ function makeInput(type, name, max, placeholder) {
   input.maxLength = max;
   if (placeholder) input.placeholder = placeholder;
   return input;
+}
+
+function choiceOption(value, label, checked) {
+  const wrap = el('label');
+  const radio = document.createElement('input');
+  radio.type = 'radio';
+  radio.name = 'kind';
+  radio.value = value;
+  radio.className = 'sr';
+  if (checked) { radio.checked = true; radio.defaultChecked = true; }
+  wrap.append(radio, el('span', '', label));
+  return wrap;
+}
+
+function tip(title, text) {
+  const li = el('li');
+  li.appendChild(el('strong', '', title));
+  li.appendChild(document.createTextNode(text));
+  return li;
 }
 
 async function queueOffline(post) {
@@ -39,59 +59,68 @@ export function mount(outlet, context) {
   ctx = context;
   root = outlet;
 
-  root.appendChild(el('h2', '', 'Post a lost or found item'));
+  root.appendChild(el('h1', 'page-title', 'Post an item'));
+  root.appendChild(el('p', 'page-lede', 'Tell us what you lost or found. The more specific you are, the easier it is to match.'));
+
+  const layout = el('div', 'post-layout');
   const form = el('form', 'post-form');
 
-  const kind = document.createElement('select');
-  kind.name = 'kind';
-  [['lost', 'I lost something'], ['found', 'I found something']].forEach(([value, label]) => {
-    const option = el('option', '', label);
-    option.value = value;
-    kind.appendChild(option);
-  });
+  const choice = el('div', 'choice');
+  choice.setAttribute('role', 'radiogroup');
+  choice.setAttribute('aria-label', 'Lost or found');
+  choice.append(choiceOption('lost', 'I lost something', true), choiceOption('found', 'I found something', false));
 
-  const title = makeInput('text', 'title', 100, 'e.g. Black foldable umbrella');
+  const title = makeInput('text', 'title', 100, 'For example: Black foldable umbrella');
   title.required = true;
   title.minLength = 3;
-  const description = makeInput('textarea', 'description', 500, 'Color, brand, size, anything special');
+  const description = makeInput('textarea', 'description', 500, 'Color, brand, size, stickers or marks');
   description.rows = 3;
-  const location = makeInput('text', 'location', 100, 'e.g. Library, 2nd floor');
-  const contact = makeInput('text', 'contact', 100, 'Phone, Messenger or email');
+  const location = makeInput('text', 'location', 100, 'For example: Library, 2nd floor');
+  const contact = makeInput('text', 'contact', 100, 'Phone number, Messenger name or email');
 
   form.append(
-    field('Type', kind),
+    choice,
     field('Item name', title),
     field('Description', description),
-    field('Where', location),
-    field('Your contact (kept private)', contact),
+    field('Where it was lost or found', location),
+    field('Your contact', contact, 'Kept private. Only signed-in students who agree to a privacy note can see it.'),
   );
-
-  form.appendChild(el('p', 'muted small-text',
-    'Privacy: your contact detail is not shown in the public list. Other students must sign in and agree ' +
-    'to a privacy note before they can see it. You can delete your post any time from Browse.'));
 
   const consentLabel = el('label', 'check');
   const consent = document.createElement('input');
   consent.type = 'checkbox';
   consent.required = true;
-  consentLabel.append(consent, document.createTextNode(' I agree to share my contact detail with signed-in students who agree to the privacy note.'));
+  consentLabel.append(consent, document.createTextNode('I agree to share my contact detail with signed-in students who agree to the privacy note.'));
   form.appendChild(consentLabel);
 
   const submit = el('button', 'btn primary', 'Post item');
   submit.type = 'submit';
   form.appendChild(submit);
-  root.appendChild(form);
+
+  const tips = el('aside', 'tips');
+  tips.appendChild(el('h2', '', 'Before you post'));
+  const list = el('ul');
+  list.append(
+    tip('Be specific. ', 'Color, brand, size and any marks help smart matching find the right person.'),
+    tip('Your contact stays private. ', 'It is shown only to signed-in students who agree to a privacy note.'),
+    tip('You stay in control. ', 'Delete your post any time from Browse.'),
+    tip('No internet? ', 'Your post is saved on this device and sent when you reconnect.'),
+  );
+  tips.appendChild(list);
+
+  layout.append(form, tips);
+  root.appendChild(layout);
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (!ctx.getSession()) {
-      ctx.toast('Please sign in with Google before posting.', true);
+      ctx.toast('Sign in with Google before posting.', true);
       ctx.signIn();
       return;
     }
     const post = {
       client_id: crypto.randomUUID(),
-      kind: kind.value,
+      kind: form.querySelector('input[name="kind"]:checked').value,
       title: title.value.trim(),
       description: description.value.trim(),
       location: location.value.trim(),
@@ -112,14 +141,14 @@ export function mount(outlet, context) {
       });
       const json = await res.json().catch(() => ({}));
       if (res.status === 429) {
-        ctx.toast(json.error || 'Too many posts. Please wait a moment.', true); // rate limiter (Module 4)
+        ctx.toast(json.error || 'Too many posts. Wait a moment and try again.', true); // rate limiter (Module 4)
       } else if (res.ok) {
-        ctx.toast('Posted! ' + (json.matched === false ? '(Smart matching is temporarily unavailable for this post.)' : ''));
+        ctx.toast('Posted.' + (json.matched === false ? ' Smart matching is unavailable for this post right now.' : ''));
         form.reset();
         window.dispatchEvent(new CustomEvent('findit:item-posted'));
         ctx.showModule('browse');
       } else {
-        ctx.toast(json.error || 'Could not post.', true);
+        ctx.toast(json.error || 'Could not post. Try again.', true);
       }
     } catch {
       // The connection dropped while sending: keep the post safe in the outbox.
