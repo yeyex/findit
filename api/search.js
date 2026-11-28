@@ -4,7 +4,7 @@
 const { db } = require('../lib/supabase');
 const { embedText, toVectorString } = require('../lib/embed');
 
-const PUBLIC_FIELDS = 'id, kind, title, description, location, created_at';
+const PUBLIC_FIELDS = 'id, kind, title, description, location, image_url, created_at';
 const TOP_N = 5;
 
 async function keywordSearch(q) {

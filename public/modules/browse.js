@@ -89,7 +89,18 @@ function renderCard(item, rank) {
   const card = el('article', 'listing-card');
 
   const image = el('div', 'item-image');
-  image.appendChild(el('span', 'item-emoji', '\u{1F4E6}'));
+  const emoji = el('span', 'item-emoji', '\u{1F4E6}');
+  image.appendChild(emoji);
+  if (item.image_url) {
+    const photo = document.createElement('img');
+    photo.className = 'listing-photo';
+    photo.alt = item.title;
+    photo.loading = 'lazy';
+    photo.addEventListener('error', () => { photo.remove(); emoji.classList.remove('behind'); }); // broken photo link: show the box icon instead
+    photo.src = item.image_url;
+    image.appendChild(photo);
+    emoji.classList.add('behind');
+  }
   if (rank) image.appendChild(el('span', 'rank', String(rank)));
   image.appendChild(el('span', 'status-badge ' + item.kind, item.kind === 'lost' ? 'Lost' : 'Found'));
   card.appendChild(image);

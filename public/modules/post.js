@@ -1,6 +1,8 @@
 // MICRO-FRONTEND 2: Post Item (Module 4). Sign-in required (Module 7).
 // If you are offline, the post is saved in the outbox and sent by Background Sync (Module 5).
 
+import { resizeImage } from './image-tools.js';
+
 let root;
 let ctx;
 
@@ -85,6 +87,44 @@ export function mount(outlet, context) {
     group('Your contact', contact, 'Kept private. Only signed-in students who agree to a privacy note can see it.'),
   );
 
+  // Optional photo: shrunk on the phone, previewed, then sent with the post.
+  let imageData = null;
+  const photo = document.createElement('input');
+  photo.type = 'file';
+  photo.accept = 'image/jpeg,image/png,image/webp,image/*';
+  photo.name = 'photo';
+  const preview = el('div', 'photo-preview hidden');
+  const previewImg = document.createElement('img');
+  previewImg.alt = 'Preview of your photo';
+  const removePhoto = el('button', 'btn small danger', 'Remove photo');
+  removePhoto.type = 'button';
+  preview.append(previewImg, removePhoto);
+
+  function clearPhoto() {
+    imageData = null;
+    photo.value = '';
+    previewImg.removeAttribute('src');
+    preview.classList.add('hidden');
+  }
+  photo.addEventListener('change', async () => {
+    const file = photo.files && photo.files[0];
+    if (!file) return clearPhoto();
+    try {
+      imageData = await resizeImage(file);
+      previewImg.src = imageData;
+      preview.classList.remove('hidden');
+    } catch (err) {
+      clearPhoto();
+      ctx.toast(err.message, true);
+    }
+  });
+  removePhoto.addEventListener('click', clearPhoto);
+  form.addEventListener('reset', clearPhoto);
+
+  const photoGroup = group('Photo (optional)', photo, 'A clear photo helps the owner recognise the item. JPG, PNG or WEBP. It is shrunk before uploading.');
+  photoGroup.appendChild(preview);
+  form.appendChild(photoGroup);
+
   const consentLabel = el('label', 'check');
   const consent = document.createElement('input');
   consent.type = 'checkbox';
@@ -130,6 +170,7 @@ export function mount(outlet, context) {
       description: description.value.trim(),
       location: location.value.trim(),
       contact: contact.value.trim(),
+      image: imageData,
     };
     submit.disabled = true;
     try {
