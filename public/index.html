@@ -5,43 +5,65 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FindIt</title>
   <meta name="description" content="Campus lost and found with smart matching.">
-  <meta name="theme-color" content="#6e1423">
+  <meta name="theme-color" content="#650d24">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
-  <link rel="preload" href="/fonts/libre-caslon-text-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/poppins-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <div id="offline-banner" class="banner hidden" role="status">You are offline. Showing saved items. New posts will be sent when you are back online.</div>
 
-  <!-- APP SHELL (Module 4): header, tabs and the empty space where each micro-frontend is loaded -->
-  <header class="masthead">
-    <div class="masthead-inner">
+  <!-- APP SHELL (Module 4): navigation, and the empty space where each micro-frontend is loaded -->
+  <header class="navbar">
+    <div class="nav-container">
       <div class="brand">
-        <img class="brand-mark" src="/icons/logo.png" width="52" height="52" alt="FindIt logo">
-        <div class="brand-text">
-          <span class="wordmark">FindIt</span>
-          <span class="tagline">Campus lost and found</span>
-        </div>
+        <img class="brand-logo" src="/icons/logo.png" width="46" height="46" alt="">
+        <span>Find<span class="brand-highlight">It</span></span>
       </div>
 
-      <nav class="tabs" aria-label="Main">
-        <button class="tab active" data-module="browse" type="button">Browse</button>
+      <nav class="nav-links" aria-label="Main">
+        <button class="tab active" data-module="browse" type="button">Browse items</button>
         <button class="tab" data-module="post" type="button">Post an item</button>
       </nav>
 
       <div class="account">
-        <span id="user-label" class="muted"></span>
-        <button id="auth-btn" class="btn small" type="button">Sign in with Google</button>
+        <span id="user-label" class="user-label"></span>
+        <button id="auth-btn" class="signin-btn" type="button">Sign in with Google</button>
       </div>
     </div>
   </header>
 
   <main id="outlet" aria-live="polite"></main>
 
-  <footer class="site-footer">
-    FindIt is a Grad School Students final project. Posts are public. Contact details are shown only to signed-in students who agree to a privacy note. hehehe
+  <footer class="footer">
+    <div class="footer-overlay"></div>
+    <div class="footer-content">
+      <div class="footer-column">
+        <div class="brand">
+          <img class="brand-logo" src="/icons/logo.png" width="46" height="46" alt="">
+          <span>Find<span class="brand-highlight">It</span></span>
+        </div>
+        <p>FindIt is a campus-based lost and found platform designed to help students reconnect with their missing belongings.</p>
+        <p class="footer-tagline">Find what matters. Return what belongs.</p>
+      </div>
+      <div class="footer-column">
+        <h3>Quick links</h3>
+        <a href="/" data-module="browse">Browse items</a>
+        <a href="/" data-module="post">Post an item</a>
+      </div>
+      <div class="footer-column">
+        <h3>EVSU information</h3>
+        <a href="https://www.evsu.edu.ph/" target="_blank" rel="noopener noreferrer">Official website</a>
+        <a href="https://www.facebook.com/myEVSU" target="_blank" rel="noopener noreferrer">EVSU Facebook</a>
+        <a href="https://www.evsu.edu.ph/evsu-official-social-media-pages/" target="_blank" rel="noopener noreferrer">Official social media pages</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>FindIt is a student project. Posts are public. Contact details are shown only to signed-in students who agree to a privacy note.</p>
+      <p>A student-oriented lost and found platform.</p>
+    </div>
   </footer>
 
   <div id="toast" class="toast hidden" role="status"></div>

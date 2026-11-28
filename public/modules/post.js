@@ -11,10 +11,14 @@ function el(tag, className, text) {
   return node;
 }
 
-function field(labelText, input, hintText) {
-  const wrap = el('label', 'field');
-  wrap.appendChild(el('span', '', labelText));
-  wrap.appendChild(input);
+let fieldCount = 0;
+function group(labelText, control, hintText) {
+  const wrap = el('div', 'form-group');
+  const id = 'post-field-' + (++fieldCount);
+  control.id = id;
+  const label = el('label', 'title', labelText);
+  label.htmlFor = id;
+  wrap.append(label, control);
   if (hintText) wrap.appendChild(el('span', 'hint', hintText));
   return wrap;
 }
@@ -26,18 +30,6 @@ function makeInput(type, name, max, placeholder) {
   input.maxLength = max;
   if (placeholder) input.placeholder = placeholder;
   return input;
-}
-
-function choiceOption(value, label, checked) {
-  const wrap = el('label');
-  const radio = document.createElement('input');
-  radio.type = 'radio';
-  radio.name = 'kind';
-  radio.value = value;
-  radio.className = 'sr';
-  if (checked) { radio.checked = true; radio.defaultChecked = true; }
-  wrap.append(radio, el('span', '', label));
-  return wrap;
 }
 
 function tip(title, text) {
@@ -59,31 +51,38 @@ export function mount(outlet, context) {
   ctx = context;
   root = outlet;
 
-  root.appendChild(el('h1', 'page-title', 'Post an item'));
-  root.appendChild(el('p', 'page-lede', 'Tell us what you lost or found. The more specific you are, the easier it is to match.'));
+  const page = el('div', 'page-wrap');
 
-  const layout = el('div', 'post-layout');
-  const form = el('form', 'post-form');
+  const heading = el('div', 'page-heading');
+  heading.appendChild(el('span', 'eyebrow', 'REPORT AN ITEM'));
+  heading.appendChild(el('h1', '', 'Post a Lost or Found Item'));
+  heading.appendChild(el('p', '', 'Provide accurate information to help students identify and recover their belongings.'));
+  page.appendChild(heading);
 
-  const choice = el('div', 'choice');
-  choice.setAttribute('role', 'radiogroup');
-  choice.setAttribute('aria-label', 'Lost or found');
-  choice.append(choiceOption('lost', 'I lost something', true), choiceOption('found', 'I found something', false));
+  const form = el('form', 'form-card');
 
-  const title = makeInput('text', 'title', 100, 'For example: Black foldable umbrella');
+  const kind = document.createElement('select');
+  kind.name = 'kind';
+  [['lost', 'Lost item'], ['found', 'Found item']].forEach(([value, label]) => {
+    const option = el('option', '', label);
+    option.value = value;
+    kind.appendChild(option);
+  });
+
+  const title = makeInput('text', 'title', 100, 'Example: Black foldable umbrella');
   title.required = true;
   title.minLength = 3;
-  const description = makeInput('textarea', 'description', 500, 'Color, brand, size, stickers or marks');
-  description.rows = 3;
-  const location = makeInput('text', 'location', 100, 'For example: Library, 2nd floor');
+  const description = makeInput('textarea', 'description', 500, 'Describe the item. Include color, brand, size and any identifying marks.');
+  description.rows = 4;
+  const location = makeInput('text', 'location', 100, 'Example: Main library, 2nd floor');
   const contact = makeInput('text', 'contact', 100, 'Phone number, Messenger name or email');
 
   form.append(
-    choice,
-    field('Item name', title),
-    field('Description', description),
-    field('Where it was lost or found', location),
-    field('Your contact', contact, 'Kept private. Only signed-in students who agree to a privacy note can see it.'),
+    group('Report type *', kind),
+    group('Item name *', title),
+    group('Description', description),
+    group('Location', location),
+    group('Your contact', contact, 'Kept private. Only signed-in students who agree to a privacy note can see it.'),
   );
 
   const consentLabel = el('label', 'check');
@@ -93,12 +92,18 @@ export function mount(outlet, context) {
   consentLabel.append(consent, document.createTextNode('I agree to share my contact detail with signed-in students who agree to the privacy note.'));
   form.appendChild(consentLabel);
 
+  const actions = el('div', 'form-actions');
+  const cancel = el('button', 'btn', 'Cancel');
+  cancel.type = 'button';
+  cancel.addEventListener('click', () => ctx.showModule('browse'));
   const submit = el('button', 'btn primary', 'Post item');
   submit.type = 'submit';
-  form.appendChild(submit);
+  actions.append(cancel, submit);
+  form.appendChild(actions);
+  page.appendChild(form);
 
-  const tips = el('aside', 'tips');
-  tips.appendChild(el('h2', '', 'Before you post'));
+  const info = el('aside', 'info-card');
+  info.appendChild(el('h2', '', 'Before you post'));
   const list = el('ul');
   list.append(
     tip('Be specific. ', 'Color, brand, size and any marks help smart matching find the right person.'),
@@ -106,10 +111,10 @@ export function mount(outlet, context) {
     tip('You stay in control. ', 'Delete your post any time from Browse.'),
     tip('No internet? ', 'Your post is saved on this device and sent when you reconnect.'),
   );
-  tips.appendChild(list);
+  info.appendChild(list);
+  page.appendChild(info);
 
-  layout.append(form, tips);
-  root.appendChild(layout);
+  root.appendChild(page);
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -120,7 +125,7 @@ export function mount(outlet, context) {
     }
     const post = {
       client_id: crypto.randomUUID(),
-      kind: form.querySelector('input[name="kind"]:checked').value,
+      kind: kind.value,
       title: title.value.trim(),
       description: description.value.trim(),
       location: location.value.trim(),
@@ -147,6 +152,7 @@ export function mount(outlet, context) {
         form.reset();
         window.dispatchEvent(new CustomEvent('findit:item-posted'));
         ctx.showModule('browse');
+        window.scrollTo({ top: 0 });
       } else {
         ctx.toast(json.error || 'Could not post. Try again.', true);
       }

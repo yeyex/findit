@@ -7,8 +7,6 @@ let ctx;
 let state;
 const listeners = [];
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
-
 function el(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -19,38 +17,6 @@ function el(tag, className, text) {
 function on(target, type, fn) {
   target.addEventListener(type, fn);
   listeners.push([target, type, fn]);
-}
-
-// ---------- small icons (drawn with SVG attributes, so the strict CSP allows them) ----------
-function icon(kind) {
-  const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('fill', 'none');
-  svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '2');
-  svg.setAttribute('stroke-linecap', 'round');
-  svg.setAttribute('stroke-linejoin', 'round');
-  svg.setAttribute('aria-hidden', 'true');
-  const add = (name, attrs) => {
-    const part = document.createElementNS(SVG_NS, name);
-    Object.entries(attrs).forEach(([k, v]) => part.setAttribute(k, v));
-    svg.appendChild(part);
-  };
-  if (kind === 'pin') {
-    add('path', { d: 'M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z' });
-    add('circle', { cx: 12, cy: 10, r: 3 });
-  } else if (kind === 'clock') {
-    add('circle', { cx: 12, cy: 12, r: 10 });
-    add('polyline', { points: '12 6 12 12 16 14' });
-  } else if (kind === 'search') {
-    add('circle', { cx: 11, cy: 11, r: 8 });
-    add('line', { x1: 21, y1: 21, x2: 16.65, y2: 16.65 });
-  } else if (kind === 'box') {
-    add('path', { d: 'M21 8l-9-5-9 5v8l9 5 9-5V8z' });
-    add('polyline', { points: '3.3 7 12 12 20.7 7' });
-    add('line', { x1: 12, y1: 22, x2: 12, y2: 12 });
-  }
-  return svg;
 }
 
 // ---------- loading data ----------
@@ -84,7 +50,15 @@ function localSearch(items, q) {
     .map((it) => ({ ...it, similarity: null }));
 }
 
-// ---------- drawing ----------
+// ---------- small helpers for drawing ----------
+function sectionHeading(eyebrow, title, text) {
+  const head = el('div', 'section-heading');
+  head.appendChild(el('span', 'eyebrow', eyebrow));
+  head.appendChild(el('h2', '', title));
+  if (text) head.appendChild(el('p', '', text));
+  return head;
+}
+
 function fullDate(iso) {
   try { return new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }); } catch { return ''; }
 }
@@ -112,30 +86,22 @@ function renderMatch(similarity) {
 }
 
 function renderCard(item, rank) {
-  const card = el('article', 'card ' + item.kind);
+  const card = el('article', 'listing-card');
 
-  const top = el('div', 'card-top');
-  if (rank) top.appendChild(el('span', 'rank', String(rank)));
-  top.appendChild(el('span', 'kind', item.kind === 'lost' ? 'Lost' : 'Found'));
-  if (typeof item.similarity === 'number') top.appendChild(renderMatch(item.similarity));
-  card.appendChild(top);
+  const image = el('div', 'item-image');
+  image.appendChild(el('span', 'item-emoji', '\u{1F4E6}'));
+  if (rank) image.appendChild(el('span', 'rank', String(rank)));
+  image.appendChild(el('span', 'status-badge ' + item.kind, item.kind === 'lost' ? 'Lost' : 'Found'));
+  card.appendChild(image);
 
-  card.appendChild(el('h3', '', item.title));
-  if (item.description) card.appendChild(el('p', 'card-desc', item.description));
-
-  const meta = el('div', 'meta');
-  if (item.location) {
-    const where = el('span');
-    where.appendChild(icon('pin'));
-    where.appendChild(document.createTextNode(item.location));
-    meta.appendChild(where);
-  }
-  const when = el('span');
+  const details = el('div', 'listing-details');
+  details.appendChild(el('h3', '', item.title));
+  if (typeof item.similarity === 'number') details.appendChild(renderMatch(item.similarity));
+  if (item.description) details.appendChild(el('p', 'listing-desc', item.description));
+  if (item.location) details.appendChild(el('p', 'meta-line', '\u{1F4CD} ' + item.location));
+  const when = el('p', 'meta-line', '\u{1F4C5} ' + timeAgo(item.created_at));
   when.title = fullDate(item.created_at);
-  when.appendChild(icon('clock'));
-  when.appendChild(document.createTextNode(timeAgo(item.created_at)));
-  meta.appendChild(when);
-  card.appendChild(meta);
+  details.appendChild(when);
 
   const actions = el('div', 'actions');
   const contactBox = el('div', 'contact-box hidden');
@@ -151,14 +117,15 @@ function renderCard(item, rank) {
     delBtn.addEventListener('click', () => deletePost(item));
     actions.appendChild(delBtn);
   }
-  card.appendChild(actions);
-  card.appendChild(contactBox);
+  details.appendChild(actions);
+  details.appendChild(contactBox);
+  card.appendChild(details);
   return card;
 }
 
-function renderEmpty(title, text, buttonLabel, onClick, iconName) {
-  const box = el('div', 'empty');
-  box.appendChild(icon(iconName));
+function renderEmpty(icon, title, text, buttonLabel, onClick) {
+  const box = el('div', 'empty-listings');
+  box.appendChild(el('div', 'empty-icon', icon));
   box.appendChild(el('h3', '', title));
   box.appendChild(el('p', '', text));
   if (buttonLabel) {
@@ -239,17 +206,13 @@ async function deletePost(item) {
 }
 
 // ---------- search ----------
-function sectionHead(title, note) {
-  const head = el('div', 'section-head');
-  head.appendChild(el('h2', '', title));
-  if (note) head.appendChild(el('p', 'note', note));
-  return head;
-}
-
 async function runSearch(q) {
-  state.matches.textContent = '';
   if (q.length < 2) return ctx.toast('Type at least 2 letters to search.', true);
-  state.matches.appendChild(el('p', 'muted', 'Searching...'));
+  state.matches.textContent = '';
+  const section = el('section', 'listings-section matches-section');
+  section.appendChild(el('p', 'muted', 'Searching...'));
+  state.matches.appendChild(section);
+
   let results = [];
   let mode = 'keyword';
   if (ctx.isOnline()) {
@@ -265,56 +228,157 @@ async function runSearch(q) {
   } else {
     results = localSearch(state.items, q);
   }
-  state.matches.textContent = '';
-  state.matches.appendChild(sectionHead(
+
+  section.textContent = '';
+  section.appendChild(sectionHeading(
+    'SEARCH RESULTS',
     mode === 'semantic' ? 'Closest matches' : 'Matches',
     mode === 'semantic'
       ? 'Ranked by how closely each post matches your description.'
       : 'Smart matching is unavailable right now, so these are matched by keywords.'
   ));
-  const holder = el('div', 'list results enter');
-  state.matches.appendChild(holder);
+  const grid = el('div', 'listing-grid results enter');
+  section.appendChild(grid);
   renderList(
-    holder,
+    grid,
     results,
     renderEmpty(
+      '\u{1F50E}',
       'No close matches yet',
       'Try different words, or post what you lost so others can find it.',
       'Post an item',
-      () => ctx.showModule('post'),
-      'search'
+      () => ctx.showModule('post')
     ),
     true
   );
+  section.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
 }
 
 async function refresh() {
   try {
     state.items = await loadItems();
     state.mine = await loadMyIds();
-    state.count.textContent = state.items.length === 1 ? '1 item' : state.items.length + ' items';
     renderList(
       state.list,
       state.items,
       renderEmpty(
-        'Nothing posted yet',
-        'Be the first to post a lost or found item.',
+        '\u{1F50E}',
+        'No items posted yet',
+        'There are no lost or found reports right now. Be the first to contribute to the FindIt community.',
         'Post an item',
-        () => ctx.showModule('post'),
-        'box'
+        () => ctx.showModule('post')
       ),
       false
     );
   } catch {
     state.list.textContent = '';
     state.list.appendChild(renderEmpty(
+      '\u{1F4E1}',
       'Could not load items',
-      'Connect to the internet once so FindIt can save the list for offline use.',
-      '',
-      null,
-      'box'
+      'Connect to the internet once so FindIt can save the list for offline use.'
     ));
   }
+}
+
+// ---------- page sections ----------
+function buildHero() {
+  const hero = el('section', 'hero');
+  hero.appendChild(el('div', 'hero-overlay'));
+  const content = el('div', 'hero-content');
+  content.appendChild(el('span', 'hero-label', 'EASTERN VISAYAS STATE UNIVERSITY'));
+  const h1 = el('h1', '', 'Lost Something? ');
+  h1.appendChild(el('span', '', "Let's Find It."));
+  content.appendChild(h1);
+  content.appendChild(el('p', 'hero-lede',
+    'Describe it in your own words. FindIt compares your description with every post and shows the closest matches first.'));
+
+  const form = el('form', 'hero-search');
+  form.setAttribute('role', 'search');
+  const input = el('input');
+  input.type = 'search';
+  input.placeholder = 'For example: black foldable umbrella';
+  input.setAttribute('aria-label', 'Describe the item you are looking for');
+  input.maxLength = 200;
+  const btn = el('button', 'btn', 'Search');
+  btn.type = 'submit';
+  form.append(input, btn);
+  on(form, 'submit', (e) => { e.preventDefault(); runSearch(input.value.trim()); });
+  content.appendChild(form);
+
+  const chips = el('div', 'hero-chips');
+  chips.appendChild(el('span', 'hero-chips-label', 'Try searching for'));
+  ['umbrella', 'student ID', 'water bottle', 'scientific calculator'].forEach((word) => {
+    const chip = el('button', 'chip', word);
+    chip.type = 'button';
+    chip.addEventListener('click', () => { input.value = word; runSearch(word); });
+    chips.appendChild(chip);
+  });
+  content.appendChild(chips);
+
+  const note = el('p', 'hero-note');
+  note.appendChild(el('span', '', '●'));
+  note.appendChild(document.createTextNode('Connecting EVSU students, one item at a time.'));
+  content.appendChild(note);
+
+  hero.appendChild(content);
+  return hero;
+}
+
+function buildCards(className, cards) {
+  const grid = el('div', className);
+  cards.forEach(([icon, title, text, number]) => {
+    const card = el('div', number ? 'step-card' : 'feature-card');
+    if (number) card.appendChild(el('span', 'step-number', number));
+    card.appendChild(el('div', number ? 'step-icon' : 'feature-icon', icon));
+    card.appendChild(el('h3', '', title));
+    card.appendChild(el('p', '', text));
+    grid.appendChild(card);
+  });
+  return grid;
+}
+
+function buildFeatures() {
+  const section = el('section', 'features-section');
+  section.appendChild(sectionHeading('WELCOME TO FINDIT', "A Smarter Way to Find What's Lost",
+    'FindIt is one place to report, search and get back lost belongings within the university community.'));
+  section.appendChild(buildCards('feature-grid', [
+    ['\u{1F50E}', 'Smart search', 'Describe an item in your own words and see the closest matches first.'],
+    ['\u{1F4E2}', 'Report missing items', 'Post what you lost or found to help other students identify and return belongings.'],
+    ['\u{1F91D}', 'Private contact details', 'Contact details stay hidden until a signed-in student agrees to the privacy note.'],
+  ]));
+  return section;
+}
+
+function buildListings() {
+  const section = el('section', 'listings-section');
+  section.appendChild(sectionHeading('COMMUNITY UPDATES', 'Latest Lost & Found Items',
+    'Explore items reported by students within the university community.'));
+  state.list = el('div', 'listing-grid');
+  section.appendChild(state.list);
+  return section;
+}
+
+function buildHow() {
+  const section = el('section', 'how-section');
+  section.appendChild(sectionHeading('SIMPLE AND CONVENIENT', 'How FindIt Works',
+    'Helping students recover their belongings through a simple and organized process.'));
+  section.appendChild(buildCards('steps-container', [
+    ['\u{1F4DD}', 'Report or search', 'Sign in and post a lost or found item, or describe it in the search box.', '01'],
+    ['\u{1F50D}', 'Check the matches', 'Smart matching ranks posts by how closely they match your description.', '02'],
+    ['\u{1F389}', 'Claim your item', 'Agree to the privacy note, see the contact detail and arrange the return.', '03'],
+  ]));
+  return section;
+}
+
+function buildCta() {
+  const section = el('section', 'cta-section');
+  section.appendChild(el('h2', '', 'Be Part of the FindIt Community'));
+  section.appendChild(el('p', '', 'Help make our campus a place where lost belongings find their way home.'));
+  const btn = el('button', 'btn light', 'Post an item →');
+  btn.type = 'button';
+  btn.addEventListener('click', () => { ctx.showModule('post'); window.scrollTo({ top: 0 }); });
+  section.appendChild(btn);
+  return section;
 }
 
 // ---------- required by the app shell ----------
@@ -323,40 +387,8 @@ export function mount(outlet, context) {
   root = outlet;
   state = { items: [], mine: new Set() };
 
-  const hero = el('section', 'hero');
-  hero.appendChild(el('h1', 'page-title', 'Lost something on campus?'));
-  hero.appendChild(el('p', 'page-lede', 'Describe it in your own words. FindIt compares your description with every post and shows the closest matches first.'));
-
-  const form = el('form', 'searchbar');
-  form.setAttribute('role', 'search');
-  const input = el('input');
-  input.type = 'search';
-  input.placeholder = 'For example: black foldable umbrella';
-  input.setAttribute('aria-label', 'Describe the item you are looking for');
-  input.maxLength = 200;
-  const btn = el('button', 'btn primary', 'Search');
-  btn.type = 'submit';
-  form.append(input, btn);
-  on(form, 'submit', (e) => { e.preventDefault(); runSearch(input.value.trim()); });
-  hero.appendChild(form);
-
-  const chips = el('div', 'chips');
-  chips.appendChild(el('span', 'chips-label', 'Try searching for'));
-  ['umbrella', 'student ID', 'water bottle', 'scientific calculator'].forEach((word) => {
-    const chip = el('button', 'chip', word);
-    chip.type = 'button';
-    chip.addEventListener('click', () => { input.value = word; runSearch(word); });
-    chips.appendChild(chip);
-  });
-  hero.appendChild(chips);
-
-  state.matches = el('section', 'matches');
-  state.count = el('p', 'note');
-  const head = el('div', 'section-head');
-  head.appendChild(el('h2', '', 'Latest posts'));
-  head.appendChild(state.count);
-  state.list = el('div', 'list');
-  root.append(hero, state.matches, head, state.list);
+  state.matches = el('div', 'matches');
+  root.append(buildHero(), state.matches, buildFeatures(), buildListings(), buildHow(), buildCta());
 
   on(window, 'findit:item-posted', refresh);
   on(window, 'findit:outbox-flushed', refresh);

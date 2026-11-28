@@ -60,8 +60,12 @@ async function showModule(name) {
   }
 }
 
-document.querySelectorAll('.tab').forEach((tab) => {
-  tab.addEventListener('click', () => showModule(tab.dataset.module));
+document.querySelectorAll('[data-module]').forEach((link) => {
+  link.addEventListener('click', (event) => {
+    event.preventDefault();
+    showModule(link.dataset.module);
+    window.scrollTo({ top: 0 });
+  });
 });
 
 // ---- sign-in ----

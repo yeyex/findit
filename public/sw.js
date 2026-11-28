@@ -4,7 +4,7 @@
 //  - Background Sync: sends posts made offline when the connection returns
 importScripts('/idb.js');
 
-const CACHE = 'findit-v3';
+const CACHE = 'findit-v4';
 const APP_FILES = [
   '/',
   '/index.html',
@@ -16,12 +16,16 @@ const APP_FILES = [
   '/vendor/supabase.js',
   '/manifest.webmanifest',
   '/icons/logo.png',
+  '/images/campus.jpg',
+  '/fonts/dm-sans-latin-400-normal.woff2',
+  '/fonts/dm-sans-latin-500-normal.woff2',
+  '/fonts/dm-sans-latin-600-normal.woff2',
+  '/fonts/dm-sans-latin-700-normal.woff2',
+  '/fonts/poppins-latin-600-normal.woff2',
+  '/fonts/poppins-latin-700-normal.woff2',
+  '/fonts/poppins-latin-800-normal.woff2',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
-  '/fonts/public-sans-latin-400-normal.woff2',
-  '/fonts/public-sans-latin-600-normal.woff2',
-  '/fonts/libre-caslon-text-latin-400-normal.woff2',
-  '/fonts/libre-caslon-text-latin-700-normal.woff2',
 ];
 
 self.addEventListener('install', (event) => {
