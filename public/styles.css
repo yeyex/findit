@@ -71,7 +71,8 @@ input::placeholder, textarea::placeholder { color: #988e99; }
 input[type="text"]:focus, input[type="search"]:focus, select:focus, textarea:focus { border-color: var(--maroon); box-shadow: 0 0 0 3px rgba(101, 13, 36, 0.12); }
 
 /* ---------- hero ---------- */
-.hero { min-height: 580px; position: relative; display: flex; align-items: center; background: url("/images/campus.jpg") center / cover no-repeat; color: #fff; }
+/*.hero { min-height: 580px; position: relative; display: flex; align-items: center; background: url("/images/campus.jpg") center / cover no-repeat; color: #fff; }*/
+.hero { min-height: 580px; position: relative; display: flex; align-items: center; background: url("/images/evsufinditbg.png") center / cover no-repeat; color: #fff; }
 .hero-overlay { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(66, 8, 25, 0.96), rgba(101, 13, 36, 0.84), rgba(101, 13, 36, 0.42)); }
 .hero-content { position: relative; z-index: 2; max-width: 1250px; width: 100%; margin: auto; padding: 70px 30px; }
 .hero-label { display: block; color: #f0ce89; font-size: 0.78rem; letter-spacing: 3px; font-weight: 700; }
