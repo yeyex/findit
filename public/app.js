@@ -5,6 +5,7 @@
 //   4. show the offline banner and toasts
 // The two micro-frontends live in /modules/ and never import each other.
 import { createClient } from '/vendor/supabase.js';
+import { openPrivacyNotice } from '/privacy-notice.js';
 
 const MODULES = {
   browse: '/modules/browse.js',
@@ -69,11 +70,21 @@ document.querySelectorAll('[data-module]').forEach((link) => {
 });
 
 // ---- sign-in ----
-async function signIn() {
+// Every sign-in attempt (button, Show contact, Post) first shows the Data Privacy Notice.
+function signIn() {
   if (!supabase) return toast('Sign-in is not ready yet.', true);
   if (!navigator.onLine) return toast('You need internet to sign in.', true);
+  openPrivacyNotice({ onAgree: goToGoogle });
+}
+
+async function goToGoogle() {
   await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin } });
 }
+
+document.getElementById('privacy-link').addEventListener('click', (event) => {
+  event.preventDefault();
+  openPrivacyNotice();
+});
 
 async function signOut() {
   await supabase.auth.signOut();

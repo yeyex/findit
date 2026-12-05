@@ -4,21 +4,21 @@
 //  - Background Sync: sends posts made offline when the connection returns
 importScripts('/idb.js');
 
-const CACHE = 'findit-v5';
+const CACHE = 'findit-v6';
 const APP_FILES = [
   '/',
   '/index.html',
   '/styles.css',
   '/app.js',
   '/idb.js',
+  '/privacy-notice.js',
   '/modules/browse.js',
   '/modules/post.js',
   '/modules/image-tools.js',
   '/vendor/supabase.js',
   '/manifest.webmanifest',
   '/icons/logo.png',
-  //'/images/campus.jpg',
-  '/images/evsufinditbg.png',
+  '/images/campus.jpg',
   '/fonts/dm-sans-latin-400-normal.woff2',
   '/fonts/dm-sans-latin-500-normal.woff2',
   '/fonts/dm-sans-latin-600-normal.woff2',
