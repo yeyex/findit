@@ -69,11 +69,35 @@ document.querySelectorAll('[data-module]').forEach((link) => {
 });
 
 // ---- sign-in ----
-async function signIn() {
+// Every sign-in attempt (button, Show contact, Post) first shows the Data Privacy Notice.
+function signIn() {
   if (!supabase) return toast('Sign-in is not ready yet.', true);
   if (!navigator.onLine) return toast('You need internet to sign in.', true);
+  showNotice({ onAgree: goToGoogle });
+}
+
+// The notice is loaded only when needed, so if it ever fails to load the rest of the app keeps working.
+async function showNotice(options) {
+  try {
+    const mod = await import('/privacy-notice.js');
+    mod.openPrivacyNotice(options);
+  } catch (err) {
+    console.error(err);
+    toast('Could not open the privacy notice. Refresh the page and try again.', true);
+  }
+}
+
+async function goToGoogle() {
   await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin } });
 }
+
+// Footer link "Data privacy notice" (works even if an older saved copy of the page has no such link).
+document.addEventListener('click', (event) => {
+  const link = event.target.closest && event.target.closest('#privacy-link');
+  if (!link) return;
+  event.preventDefault();
+  showNotice({});
+});
 
 async function signOut() {
   await supabase.auth.signOut();
