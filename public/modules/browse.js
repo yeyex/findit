@@ -160,6 +160,7 @@ function renderList(container, items, empty, withRank) {
 // ---------- privacy: consent before contact details (Module 7) ----------
 function openConsent(item, box, button) {
   if (!ctx.getSession()) {
+    ctx.toast('Sign in with Google to see contact details.', true);
     ctx.signIn();
     return;
   }

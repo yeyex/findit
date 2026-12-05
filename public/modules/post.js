@@ -159,6 +159,7 @@ export function mount(outlet, context) {
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (!ctx.getSession()) {
+      ctx.toast('Sign in with Google before posting.', true);
       ctx.signIn();
       return;
     }
