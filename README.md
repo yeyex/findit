@@ -120,3 +120,18 @@ Open your Vercel link. Click **Sign in with Google**. If your name appears at th
 - **Search shows "keyword search":** the `GEMINI_API_KEY` is missing or wrong, or Google's free limit was reached. Wait a minute and try again.
 - **Offline test does not work the first time:** open the site once while online, wait a few seconds so the service worker installs, then test offline.
 - **After changing code:** the browser keeps old files. In `public/sw.js` change `findit-v1` to `findit-v2`, redeploy, and refresh twice.
+
+
+---
+
+## Auto-delete after 30 days
+Posts older than 30 days are hidden right away and deleted (with their photos) once a day by `/api/cleanup`, which Vercel runs by itself (see `crons` in `vercel.json`, about 2:00 AM Philippine time). To check it by hand, open `https://<your-site>/api/cleanup`. It shows how many expired posts it removed. The number of days is set in `lib/expiry.js`.
+
+## Success stories (items returned to their owners)
+
+- The owner of a post presses **Mark as returned** on Browse items and may add a short note (max 140 characters).
+- The post leaves Browse and appears on the **Success stories** page with its photo, the note and the date. No names or contact details are shown.
+- Stories are deleted automatically (with their photo) 90 days after they were marked as returned. Normal posts are still deleted after 30 days.
+- The owner can remove their own story with **Remove my story**.
+- Files: `api/return.js`, `api/stories.js`, `public/modules/stories.js`, `supabase-stories-update.sql` (run once in Supabase before pushing).
+- Data Privacy Notice is now version 1.2.

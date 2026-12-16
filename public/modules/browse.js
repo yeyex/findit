@@ -63,6 +63,15 @@ function fullDate(iso) {
   try { return new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }); } catch { return ''; }
 }
 
+const EXPIRY_DAYS = 30; // posts are removed automatically after this many days (see lib/expiry.js)
+
+function expiryText(iso) {
+  const left = Math.ceil((new Date(iso).getTime() + EXPIRY_DAYS * 86400000 - Date.now()) / 86400000);
+  if (Number.isNaN(left)) return '';
+  if (left <= 1) return 'Expires today';
+  return `Expires in ${left} days`;
+}
+
 function timeAgo(iso) {
   const seconds = Math.round((new Date(iso).getTime() - Date.now()) / 1000);
   if (Number.isNaN(seconds)) return '';
@@ -113,6 +122,8 @@ function renderCard(item, rank) {
   const when = el('p', 'meta-line', '\u{1F4C5} ' + timeAgo(item.created_at));
   when.title = fullDate(item.created_at);
   details.appendChild(when);
+  const expires = el('p', 'meta-line', '\u23F3 ' + expiryText(item.created_at));
+  details.appendChild(expires);
 
   const actions = el('div', 'actions');
   const contactBox = el('div', 'contact-box hidden');
@@ -123,6 +134,11 @@ function renderCard(item, rank) {
   actions.appendChild(contactBtn);
 
   if (state.mine.has(item.id)) {
+    const retBtn = el('button', 'btn small primary', 'Mark as returned');
+    retBtn.type = 'button';
+    retBtn.addEventListener('click', () => openReturnDialog(item));
+    actions.appendChild(retBtn);
+
     const delBtn = el('button', 'btn small danger', 'Delete my post');
     delBtn.type = 'button';
     delBtn.addEventListener('click', () => deletePost(item));
@@ -197,6 +213,100 @@ function openConsent(item, box, button) {
     }
   });
   box.appendChild(reveal);
+}
+
+// ---------- mark as returned (Success stories) ----------
+let returnOverlay = null;
+
+function closeReturnDialog() {
+  if (!returnOverlay) return;
+  document.removeEventListener('keydown', onReturnKey);
+  returnOverlay.remove();
+  returnOverlay = null;
+  document.body.classList.remove('modal-open');
+}
+
+function onReturnKey(event) {
+  if (event.key === 'Escape') closeReturnDialog();
+}
+
+function openReturnDialog(item) {
+  if (!ctx.isOnline()) return ctx.toast('You need internet to mark an item as returned.', true);
+  closeReturnDialog();
+  returnOverlay = el('div', 'modal-overlay');
+  const dialog = el('div', 'modal-box');
+  dialog.setAttribute('role', 'dialog');
+  dialog.setAttribute('aria-modal', 'true');
+  dialog.setAttribute('aria-labelledby', 'return-title');
+
+  const head = el('div', 'modal-head');
+  const title = el('h2', '', 'Mark as returned');
+  title.id = 'return-title';
+  head.appendChild(title);
+  dialog.appendChild(head);
+
+  const body = el('div', 'modal-body');
+  body.appendChild(el('p', '', `“${item.title}” will leave the list and appear in Success stories for 90 days.`));
+  body.appendChild(el('p', 'small-text muted', 'Your contact details are never shown there.'));
+  const label = el('label', 'title return-label', 'Short thank-you note (optional)');
+  label.htmlFor = 'return-note';
+  const note = document.createElement('textarea');
+  note.id = 'return-note';
+  note.maxLength = 140;
+  note.rows = 3;
+  note.placeholder = 'Example: Found my ID, thank you!';
+  const counter = el('span', 'hint return-count', '0/140');
+  note.addEventListener('input', () => { counter.textContent = `${note.value.length}/140`; });
+  body.append(label, note, counter);
+  body.appendChild(el('p', 'small-text muted', 'The note is public. Do not write names, phone numbers or other personal details.'));
+  dialog.appendChild(body);
+
+  const foot = el('div', 'modal-foot');
+  const actions = el('div', 'modal-actions');
+  const cancel = el('button', 'btn', 'Cancel');
+  cancel.type = 'button';
+  cancel.addEventListener('click', closeReturnDialog);
+  const confirm = el('button', 'btn primary', 'Mark as returned');
+  confirm.type = 'button';
+  confirm.addEventListener('click', async () => {
+    confirm.disabled = true;
+    cancel.disabled = true;
+    const ok = await markReturned(item, note.value.trim());
+    if (ok) {
+      closeReturnDialog();
+    } else {
+      confirm.disabled = false;
+      cancel.disabled = false;
+    }
+  });
+  actions.append(cancel, confirm);
+  foot.appendChild(actions);
+  dialog.appendChild(foot);
+
+  returnOverlay.appendChild(dialog);
+  returnOverlay.addEventListener('click', (event) => { if (event.target === returnOverlay) closeReturnDialog(); });
+  document.addEventListener('keydown', onReturnKey);
+  document.body.appendChild(returnOverlay);
+  document.body.classList.add('modal-open');
+  note.focus();
+}
+
+async function markReturned(item, noteText) {
+  try {
+    const res = await fetch('/api/return', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + ctx.getToken() },
+      body: JSON.stringify({ id: item.id, note: noteText }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.error || 'Could not mark as returned.');
+    ctx.toast('Marked as returned. You can see it in Success stories.');
+    refresh();
+    return true;
+  } catch (err) {
+    ctx.toast(err.message, true);
+    return false;
+  }
 }
 
 async function deletePost(item) {
@@ -363,6 +473,8 @@ function buildListings() {
   const section = el('section', 'listings-section');
   section.appendChild(sectionHeading('COMMUNITY UPDATES', 'Latest Lost & Found Items',
     'Explore items reported by students within the university community.'));
+  section.appendChild(el('p', 'retention-note',
+    '\u23F3 Posts are deleted automatically after 30 days. Returned items move to Success stories.'));
   state.list = el('div', 'listing-grid');
   section.appendChild(state.list);
   return section;
@@ -407,6 +519,7 @@ export function mount(outlet, context) {
 }
 
 export function unmount() {
+  closeReturnDialog();
   listeners.forEach(([target, type, fn]) => target.removeEventListener(type, fn));
   listeners.length = 0;
   if (root) root.textContent = '';

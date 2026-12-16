@@ -237,3 +237,18 @@ body.modal-open { overflow: hidden; }
 .modal-version { font-size: 0.8rem; color: var(--muted); margin-bottom: 2px; }
 .modal-body p { margin: 2px 0 4px; }
 .modal-body ul { margin-bottom: 4px; }
+
+/* ---------- Success stories + mark as returned ---------- */
+.status-badge.returned { background: var(--gold); color: var(--dark-maroon); }
+.retention-note { max-width: 1150px; margin: -22px auto 26px; text-align: center; font-size: 0.9rem; color: var(--muted); }
+.counter-band { max-width: 1150px; margin: 0 auto 28px; padding: 24px 30px; display: flex; align-items: center; gap: 22px; color: #fff; border-radius: 14px; border-bottom: 4px solid var(--gold); background: linear-gradient(90deg, var(--dark-maroon), var(--maroon)); }
+.counter-band b { font-family: var(--head); font-size: 3rem; line-height: 1; color: var(--gold); }
+.counter-band span { font-size: 1.05rem; line-height: 1.4; }
+.story-card .item-image { background: #fbf3df; }
+.story-note { font-style: italic; color: #4d444e; border-left: 3px solid var(--gold); padding-left: 10px; margin: 2px 0 10px; overflow-wrap: anywhere; }
+.story-date { font-size: 0.85rem; font-weight: 700; color: var(--green); margin-bottom: 4px; }
+.stories-info { max-width: 1150px; margin: 30px auto 0; }
+.return-label { display: block; margin: 14px 0 6px; font-weight: 600; font-size: 0.9rem; }
+.return-count { display: block; text-align: right; margin: 2px 0 8px; font-size: 0.78rem; color: var(--muted); }
+.modal-box textarea { resize: vertical; }
+@media (max-width: 520px) { .counter-band { padding: 18px; gap: 14px; } .counter-band b { font-size: 2.4rem; } }

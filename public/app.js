@@ -1,14 +1,15 @@
 // APP SHELL (Module 4). It does only four jobs:
 //   1. sign-in / sign-out (Module 7, Google OIDC through Supabase)
-//   2. load one micro-frontend at a time ("browse" or "post") into #outlet
+//   2. load one micro-frontend at a time ("browse", "post" or "stories") into #outlet
 //   3. register the service worker (Module 5)
 //   4. show the offline banner and toasts
-// The two micro-frontends live in /modules/ and never import each other.
+// The micro-frontends live in /modules/ and never import each other.
 import { createClient } from '/vendor/supabase.js';
 
 const MODULES = {
   browse: '/modules/browse.js',
   post: '/modules/post.js',
+  stories: '/modules/stories.js',
 };
 
 const outlet = document.getElementById('outlet');

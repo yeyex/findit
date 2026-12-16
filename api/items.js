@@ -1,5 +1,5 @@
 // /api/items
-//   GET            -> public list of latest items (no contact details, no owner ids)
+//   GET            -> public list of latest ACTIVE items (no contact details, no owner ids). Returned items are in /api/stories
 //   GET ?mine=1    -> ids of the signed-in user's own posts (so we can show "Delete my post")
 //   POST           -> create an item (sign-in required, rate limited: 5 per minute -> HTTP 429)
 //   DELETE ?id=... -> delete my own post (and its photo)
@@ -7,6 +7,7 @@ const { db, getUser } = require('../lib/supabase');
 const { checkLimit, MAX_POSTS, WINDOW_SECONDS } = require('../lib/ratelimit');
 const { embedText, toVectorString } = require('../lib/embed');
 const { parseImage, pathFromUrl } = require('../lib/image');
+const { cutoffIso } = require('../lib/expiry');
 
 const PUBLIC_FIELDS = 'id, kind, title, description, location, image_url, created_at';
 const BUCKET = 'item-images';
@@ -20,6 +21,8 @@ async function listItems(req, res) {
   const { data, error } = await db()
     .from('items')
     .select(PUBLIC_FIELDS)
+    .is('returned_at', null) // items marked as returned are shown in Success stories instead
+    .gte('created_at', cutoffIso()) // posts older than 30 days are hidden (and deleted by /api/cleanup)
     .order('created_at', { ascending: false })
     .limit(50);
   if (error) return res.status(500).json({ error: 'Could not load items.' });
@@ -30,7 +33,7 @@ async function listItems(req, res) {
 async function myIds(req, res) {
   const user = await getUser(req);
   if (!user) return res.status(401).json({ error: 'Please sign in.' });
-  const { data, error } = await db().from('items').select('id').eq('user_id', user.id);
+  const { data, error } = await db().from('items').select('id').eq('user_id', user.id).is('returned_at', null).gte('created_at', cutoffIso());
   if (error) return res.status(500).json({ error: 'Could not load your posts.' });
   res.setHeader('Cache-Control', 'no-store');
   return res.status(200).json({ ids: data.map((r) => r.id) });

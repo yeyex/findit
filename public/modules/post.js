@@ -148,6 +148,8 @@ export function mount(outlet, context) {
   list.append(
     tip('Be specific. ', 'Color, brand, size and any marks help smart matching find the right person.'),
     tip('Your contact stays private. ', 'It is shown only to signed-in students who agree to a privacy note.'),
+    tip('Posts last 30 days. ', 'Every post and its photo are deleted automatically after 30 days. Returned items stay in Success stories for 90 days.'),
+    tip('Got it back? ', 'Press Mark as returned on your post in Browse. It moves to Success stories.'),
     tip('You stay in control. ', 'Delete your post any time from Browse.'),
     tip('No internet? ', 'Your post is saved on this device and sent when you reconnect.'),
   );

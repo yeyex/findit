@@ -5,14 +5,15 @@
 const NOTICE = {
   title: 'FindIt Data Privacy Notice',
   intro: 'Please read this notice before signing in to FindIt with your Google account.',
-  version: 'Notice version 1.0',
+  version: 'Notice version 1.2',
   sections: [
     {
       heading: '1. Information collected',
       text:
         'When you sign in, FindIt gets your name and email address from your Google account. ' +
         'It does not ask for or keep a password, because Google handles the sign-in. ' +
-        'When you post an item, FindIt also saves the details you enter: the item title, description, location, your contact details, and a photo if you add one.',
+        'When you post an item, FindIt also saves the details you enter: the item title, description, location, your contact details, and a photo if you add one. ' +
+        'If you mark an item as returned, FindIt also saves the date and an optional short note that you write.',
     },
     {
       heading: '2. Why the information is used',
@@ -30,6 +31,7 @@ const NOTICE = {
       text:
         'Account information may be accessed by authorized FindIt project administrators when needed to operate, maintain, or support the platform. ' +
         'Posts, including photos, are visible to anyone who opens FindIt. ' +
+        'When you mark an item as returned, its title, photo, your optional note and the return date are shown to everyone in Success stories. Your name and contact details are never shown there. ' +
         'Contact details are shown only to signed-in users who agree to a privacy note first. ' +
         'Item descriptions are also sent to Google Gemini to create search matches. ' +
         'Do not include unnecessary personal or sensitive information in a post.',
@@ -44,8 +46,10 @@ const NOTICE = {
     {
       heading: '5. Retention and your privacy rights',
       text:
-        'Information will be retained while it is needed for account operation, legitimate platform purposes, or applicable record requirements. ' +
-        'You can delete your own posts at any time using the Delete my post button. ' +
+        'Posts, including their photos, are deleted automatically 30 days after they are posted. ' +
+        'Items marked as returned move to Success stories and are deleted automatically, with their photos, 90 days after they are marked as returned. ' +
+        'Other information, such as the Google account details used for sign-in, will be retained while it is needed for account operation, legitimate platform purposes, or applicable record requirements. ' +
+        'You can also delete your own posts at any time using the Delete my post button, and remove your own success story using the Remove my story button. ' +
         'You may contact the FindIt project administrator through the official project contact channel to ask about access to or correction of your information, ' +
         'or to raise a privacy concern or request concerning your account. Requests will be assessed in accordance with applicable requirements.',
     },
