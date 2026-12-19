@@ -425,21 +425,6 @@ function buildHero() {
   on(form, 'submit', (e) => { e.preventDefault(); runSearch(input.value.trim()); });
   content.appendChild(form);
 
-  const chips = el('div', 'hero-chips');
-  chips.appendChild(el('span', 'hero-chips-label', 'Try searching for'));
-  ['umbrella', 'student ID', 'water bottle', 'scientific calculator'].forEach((word) => {
-    const chip = el('button', 'chip', word);
-    chip.type = 'button';
-    chip.addEventListener('click', () => { input.value = word; runSearch(word); });
-    chips.appendChild(chip);
-  });
-  content.appendChild(chips);
-
-  const note = el('p', 'hero-note');
-  note.appendChild(el('span', '', '●'));
-  note.appendChild(document.createTextNode('Connecting EVSU students, one item at a time.'));
-  content.appendChild(note);
-
   hero.appendChild(content);
   return hero;
 }
@@ -510,7 +495,7 @@ export function mount(outlet, context) {
   state = { items: [], mine: new Set() };
 
   state.matches = el('div', 'matches');
-  root.append(buildHero(), state.matches, buildFeatures(), buildListings(), buildHow(), buildCta());
+  root.append(buildHero(), state.matches, buildListings());
 
   on(window, 'findit:item-posted', refresh);
   on(window, 'findit:outbox-flushed', refresh);
