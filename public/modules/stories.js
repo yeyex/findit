@@ -66,7 +66,12 @@ function renderCard(story) {
   const card = el('article', 'listing-card story-card');
 
   const image = el('div', 'item-image');
-  const emoji = el('span', 'item-emoji', '\u{1F389}');
+  const emoji = document.createElement('img'); // EVSU logo shown when a story has no photo
+  emoji.className = 'item-emoji item-logo';
+  emoji.src = '/icons/evsu-logo.png';
+  emoji.alt = '';
+  emoji.width = 96;
+  emoji.height = 96;
   image.appendChild(emoji);
   if (story.image_url) {
     const photo = document.createElement('img');

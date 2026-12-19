@@ -94,11 +94,21 @@ function renderMatch(similarity) {
   return wrap;
 }
 
+function placeholderLogo() {
+  const logo = document.createElement('img');
+  logo.className = 'item-emoji item-logo';
+  logo.src = '/icons/evsu-logo.png';
+  logo.alt = '';
+  logo.width = 96;
+  logo.height = 96;
+  return logo;
+}
+
 function renderCard(item, rank) {
   const card = el('article', 'listing-card');
 
   const image = el('div', 'item-image');
-  const emoji = el('span', 'item-emoji', '\u{1F4E6}');
+  const emoji = placeholderLogo(); // EVSU logo shown when a post has no photo
   image.appendChild(emoji);
   if (item.image_url) {
     const photo = document.createElement('img');

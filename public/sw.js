@@ -4,7 +4,7 @@
 //  - Background Sync: sends posts made offline when the connection returns
 importScripts('/idb.js');
 
-const CACHE = 'findit-v10';
+const CACHE = 'findit-v11';
 const APP_FILES = [
   '/',
   '/index.html',
@@ -19,6 +19,7 @@ const APP_FILES = [
   '/vendor/supabase.js',
   '/manifest.webmanifest',
   '/icons/logo.png',
+  '/icons/evsu-logo.png',
   '/images/campus.jpg',
   '/fonts/dm-sans-latin-400-normal.woff2',
   '/fonts/dm-sans-latin-500-normal.woff2',

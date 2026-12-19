@@ -256,3 +256,6 @@ body.modal-open { overflow: hidden; }
 /* card buttons: keep Show contact / Mark as returned / Delete my post compact so they use two rows at most */
 .actions .btn.small { padding: 6px 9px; font-size: 0.76rem; }
 .actions { gap: 6px; }
+
+/* EVSU logo as the placeholder when a post has no photo */
+.item-logo { width: 96px; height: 96px; object-fit: contain; opacity: 0.92; }
