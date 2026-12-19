@@ -125,6 +125,7 @@ function renderCard(item, rank) {
   card.appendChild(image);
 
   const details = el('div', 'listing-details');
+  if (state.mine.has(item.id)) details.appendChild(el('span', 'mine-badge', 'Your post'));
   details.appendChild(el('h3', '', item.title));
   if (typeof item.similarity === 'number') details.appendChild(renderMatch(item.similarity));
   if (item.description) details.appendChild(el('p', 'listing-desc', item.description));
@@ -184,12 +185,30 @@ function renderList(container, items, empty, withRank) {
 }
 
 // ---------- privacy: consent before contact details (Module 7) ----------
+let openConsentBox = null; // { box, button }: only one privacy box is open at a time
+
+function closeConsent(open) {
+  open.box.classList.add('hidden');
+  open.box.textContent = '';
+  open.button.textContent = 'Show contact';
+  open.button.setAttribute('aria-expanded', 'false');
+  if (openConsentBox && openConsentBox.box === open.box) openConsentBox = null;
+}
+
 function openConsent(item, box, button) {
   if (!ctx.getSession()) {
     ctx.signIn();
     return;
   }
   if (!ctx.isOnline()) return ctx.toast('You need internet to see contact details.', true);
+
+  // pressing the button again closes the privacy box
+  if (openConsentBox && openConsentBox.box === box) return closeConsent(openConsentBox);
+  // opening another card closes the one that is open
+  if (openConsentBox) closeConsent(openConsentBox);
+  openConsentBox = { box, button };
+  button.textContent = 'Hide contact';
+  button.setAttribute('aria-expanded', 'true');
 
   box.textContent = '';
   box.classList.remove('hidden');
@@ -217,6 +236,7 @@ function openConsent(item, box, button) {
       box.textContent = '';
       box.appendChild(el('p', 'contact', 'Contact: ' + json.contact));
       button.classList.add('hidden');
+      if (openConsentBox && openConsentBox.box === box) openConsentBox = null; // revealed contacts stay visible
     } catch (err) {
       ctx.toast(err.message, true);
       reveal.disabled = false;
@@ -384,23 +404,50 @@ async function runSearch(q) {
   section.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
 }
 
+function showSkeleton() {
+  state.list.textContent = '';
+  state.list.setAttribute('aria-busy', 'true');
+  for (let i = 0; i < 4; i++) {
+    const card = el('div', 'listing-card skeleton');
+    card.setAttribute('aria-hidden', 'true');
+    card.appendChild(el('div', 'sk sk-img'));
+    const body = el('div', 'listing-details');
+    ['sk-title', 'sk-line', 'sk-line short', 'sk-line short'].forEach((c) => body.appendChild(el('div', 'sk ' + c)));
+    card.appendChild(body);
+    state.list.appendChild(card);
+  }
+}
+
+function renderMain() {
+  // the filter only appears for a signed-in person who has posts
+  if (!state.mine.size) state.filter = 'all';
+  state.filterBox.classList.toggle('hidden', !state.mine.size);
+  state.filterBtns.forEach(([name, btn]) => btn.setAttribute('aria-pressed', name === state.filter ? 'true' : 'false'));
+  const shown = state.filter === 'mine' ? state.items.filter((it) => state.mine.has(it.id)) : state.items;
+  state.list.removeAttribute('aria-busy');
+  renderList(
+    state.list,
+    shown,
+    renderEmpty(
+      '\u{1F50E}',
+      'No items posted yet',
+      'There are no lost or found reports right now. Be the first to contribute to the FindIt community.',
+      'Post an item',
+      () => ctx.showModule('post')
+    ),
+    false
+  );
+}
+
 async function refresh() {
+  if (!state.loaded) showSkeleton(); // grey placeholder cards while the first load is running
   try {
     state.items = await loadItems();
     state.mine = await loadMyIds();
-    renderList(
-      state.list,
-      state.items,
-      renderEmpty(
-        '\u{1F50E}',
-        'No items posted yet',
-        'There are no lost or found reports right now. Be the first to contribute to the FindIt community.',
-        'Post an item',
-        () => ctx.showModule('post')
-      ),
-      false
-    );
+    state.loaded = true;
+    renderMain();
   } catch {
+    state.list.removeAttribute('aria-busy');
     state.list.textContent = '';
     state.list.appendChild(renderEmpty(
       '\u{1F4E1}',
@@ -470,6 +517,17 @@ function buildListings() {
     'Explore items reported by students within the university community.'));
   section.appendChild(el('p', 'retention-note',
     '\u23F3 Posts are deleted automatically after 30 days. Returned items move to Success stories.'));
+  state.filterBox = el('div', 'filter-row hidden');
+  state.filterBox.setAttribute('role', 'group');
+  state.filterBox.setAttribute('aria-label', 'Which posts to show');
+  state.filterBtns = [['all', 'All posts'], ['mine', 'My posts']].map(([name, label]) => {
+    const btn = el('button', 'filter-btn', label);
+    btn.type = 'button';
+    btn.addEventListener('click', () => { state.filter = name; renderMain(); });
+    state.filterBox.appendChild(btn);
+    return [name, btn];
+  });
+  section.appendChild(state.filterBox);
   state.list = el('div', 'listing-grid');
   section.appendChild(state.list);
   return section;
@@ -502,7 +560,7 @@ function buildCta() {
 export function mount(outlet, context) {
   ctx = context;
   root = outlet;
-  state = { items: [], mine: new Set() };
+  state = { items: [], mine: new Set(), filter: 'all', loaded: false };
 
   state.matches = el('div', 'matches');
   root.append(buildHero(), state.matches, buildListings());
@@ -515,6 +573,7 @@ export function mount(outlet, context) {
 
 export function unmount() {
   closeReturnDialog();
+  openConsentBox = null;
   listeners.forEach(([target, type, fn]) => target.removeEventListener(type, fn));
   listeners.length = 0;
   if (root) root.textContent = '';

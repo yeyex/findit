@@ -4,7 +4,7 @@
 //  - Background Sync: sends posts made offline when the connection returns
 importScripts('/idb.js');
 
-const CACHE = 'findit-v11';
+const CACHE = 'findit-v13';
 const APP_FILES = [
   '/',
   '/index.html',
